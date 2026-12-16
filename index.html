@@ -39,4 +39,44 @@ $('trips').onblur=calc;
 $('before').onclick=()=>show(true);$('after').onclick=()=>show(false)
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(msg);$('copy').textContent='Скопировано ✓ Вставьте в чат'}catch{let el=$('fallback');el.hidden=false;el.value=msg;el.select();$('copy').textContent='Скопируйте текст ниже'}}
 new ResizeObserver(()=>{$('scene').style.width=Math.max($('photo').clientWidth,$('photo').clientHeight*.75)+'px'}).observe($('photo'));choose(0)
+;(()=>{
+const key=new URLSearchParams(location.hash.slice(1)).get('kp')
+if(!/^[a-f0-9]{24}$/.test(key||'')||navigator.webdriver&&navigator.userAgent.includes('bot'))return
+const note=document.createElement('small')
+note.style='display:block;margin:10px 0;font-size:14px'
+note.textContent='По этой ссылке компания видит открытие КП, время просмотра, выбор работ, расчёт и нажатия кнопок. '
+const stop=document.createElement('a');stop.href=location.pathname;stop.textContent='Открыть без статистики';stop.style.color='inherit';note.append(stop)
+document.querySelector('header').after(note)
+const state={key,visit:crypto.randomUUID(),seq:0,variants:'',copied:0,phone:0,interacted:0}
+let start=document.hidden?null:performance.now(),spent=0,timer,last=''
+function send(){
+ clearTimeout(timer)
+ const seconds=Math.floor((spent+(start===null?0:performance.now()-start))/1000)
+ if(seconds>18000||state.seq>=990||document.prerendering)return
+ const area=$('copy').disabled?null:Number($('area').value.replace(',','.'))||null
+ const body={...state,area,seconds,choice:i+1,trips:i>=3&&area?Number($('trips').value):0}
+ const signature=JSON.stringify({...body,seq:0})
+ if(last===signature)return
+ last=signature
+ body.seq=++state.seq
+ fetch('https://tc-raschistka-69kp.a-igrvna.chatgpt.site/events',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body:JSON.stringify(body)}).then(r=>{if(!r.ok)last=''}).catch(()=>last='')
+}
+function pause(){if(start!==null){spent+=performance.now()-start;start=null;send()}}
+function resume(){if(!document.hidden){if(start===null)start=performance.now();send()}}
+document.addEventListener('visibilitychange',()=>document.hidden?pause():resume())
+window.addEventListener('pagehide',pause);window.addEventListener('pageshow',resume)
+document.addEventListener('prerenderingchange',resume)
+document.addEventListener('click',e=>{
+ const target=e.target.closest('button,a.call')
+ if(!target||!e.isTrusted)return
+ state.interacted=1
+ if(target.matches('.opt')&&!state.variants.includes(i+1))state.variants+=String(i+1)
+ if(target.matches('.call'))state.phone=1
+ if(target.id==='copy')setTimeout(()=>{if($('copy').textContent.includes('✓')){state.copied=1;send()}},450)
+ send()
+})
+document.addEventListener('input',e=>{if(e.isTrusted){state.interacted=1;clearTimeout(timer);timer=setTimeout(send,700)}})
+setInterval(()=>{if(!document.hidden)send()},15000)
+resume()
+})()
 </script></html>
