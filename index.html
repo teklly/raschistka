@@ -9,7 +9,7 @@ h2{font-size:21px;letter-spacing:-.6px;margin:0 0 14px}#options{display:grid;gap
 <h1>Расчистка участка</h1><article><figure><div id="photo"><div id="scene"></div></div><nav><button id="before">До работ</button><button id="after">Результат</button></nav><figcaption id="caption"></figcaption></figure>
 <div><h2>Выберите вариант работ</h2><div id="options"></div><p id="desc"></p>
 <section><label class="row">Площадь, соток<input id="area" inputmode="decimal" placeholder="Напр. 10" maxlength="12"></label>
-<div id="extra" hidden><label class="row">Рейсов по 28 м³<input id="trips" inputmode="numeric" placeholder="Неизвестно" maxlength="6"></label><small>Вывоз корней стоит 40 000 ₽ за рейс. Объём корней станет известен после корчёвки. Итог зависит от фактического числа рейсов.</small><br></div>
+<div id="extra" hidden><label class="row">Рейсов по 28 м³<input id="trips" inputmode="numeric" placeholder="Неизвестно" maxlength="6"></label><small><b>На 10 соток в среднем нужна одна машина объёмом 28 м³.</b><br>Вывоз корней стоит 40 000 ₽ за рейс. Точный объём определим после корчёвки. Оплата — по фактическому числу рейсов.</small><br></div>
 <div aria-live="polite"><small id="label"></small><div id="sum"></div><small id="formula"></small></div>
 <small class="note">Цены ориентировочные. Точная стоимость зависит от густоты зарослей, рельефа участка и условий подъезда техники.</small><button id="copy">Скопировать выбор</button><textarea hidden readonly id="fallback" aria-label="Текст для отправки"></textarea><a class="call" href="tel:+74822480516">Позвонить +7 (4822) 48-05-16</a></section></div></article>
 <footer>Визуализации созданы по фотографии участка. Фактический вид после работ может отличаться.</footer></main>
@@ -23,7 +23,7 @@ let a=$('area').value.trim().replace(',','.'),t=i===3?$('trips').value.trim():''
 $('copy').disabled=!!err;$('copy').textContent='Скопировать выбор';$('fallback').hidden=true
 let base=rates[i],v=i===3,txt=err?'':!a?'Ориентировочная цена за сотку':v&&!t?'Предварительная стоимость без вывоза':'Предварительная стоимость',sum=err?'':rub(a?base*a+40000*t:base),f=err||((a?Number(a).toLocaleString('ru-RU',{maximumFractionDigits:4})+' × '+rub(base):'Введите площадь для расчёта')+(v?(t?' + '+t+' × 40 000 ₽':' + вывоз по 40 000 ₽ за рейс'):''))
 $('label').textContent=txt;$('sum').textContent=sum;$('formula').textContent=f
-msg='Здравствуйте! Меня интересует вариант '+(i+1)+' «'+names[i]+'».'+(a?' Площадь — '+a.replace('.',',')+' сот.':'')+' '+txt+' — '+sum+'.'+(v?' Вывоз — 40 000 ₽ за рейс (28 м³). '+(t?'В расчёте рейсов — '+t+'. ':'')+'Итог по фактическому числу рейсов.':'')+' Давайте обсудим сроки.'}
+msg='Здравствуйте! Меня интересует вариант '+(i+1)+' «'+names[i]+'».'+(a?' Площадь — '+a.replace('.',',')+' сот.':'')+' '+txt+' — '+sum+'.'+(v?' Вывоз — 40 000 ₽ за рейс (28 м³). Ориентир — одна машина на 10 соток. '+(t?'В расчёте рейсов — '+t+'. ':'')+'Итог по фактическому числу рейсов.':'')+' Давайте обсудим сроки.'}
 function choose(j){i=j;[...$('options').children].forEach((b,k)=>press(b,k===i));$('desc').textContent=descs[i];$('extra').hidden=i!==3;show(false);calc()}
 names.forEach((name,j)=>{let b=document.createElement('button');b.className='opt';b.innerHTML='<span class="num">0'+(j+1)+'</span><b>'+name+'</b><span>'+rub(rates[j])+'<small>за сотку'+(j===3?'<br>+ 40 000 ₽ за рейс':'')+'</small></span>';b.onclick=()=>choose(j);$('options').append(b)})
 $('area').oninput=$('trips').oninput=calc;$('before').onclick=()=>show(true);$('after').onclick=()=>show(false)
