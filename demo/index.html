@@ -56,7 +56,7 @@ header b{font-size:15px}header span{padding:6px 8px}
 <div id="intro"><div class="eyebrow">Шаг 1 из 2 · Расчистка участка</div>
 <h1 tabindex="-1" id="first">Что сейчас на участке?</h1>
 <p>Нажмите на фото, которое ближе всего к вашему участку. На следующем шаге выберете работы и увидите цену.</p>
-<div id="states"></div></div>
+<small id="privacy" hidden>По этой персональной ссылке менеджер увидит открытие, выбранные работы и сумму. <button id="anonymous" style="text-decoration:underline">Отключить аналитику</button></small><div id="states"></div></div>
 <div id="work" hidden>
 <div class="row"><div class="eyebrow">Шаг 2 из 2</div><button id="back">← Изменить исходное состояние</button></div>
 <h1 id="second" tabindex="-1">Какой результат хотите?</h1>
@@ -149,6 +149,7 @@ summary=['Участок — '+a+' сот. '+titles[stage]+'.',...lines,$('costL
 let p=picture();$('old').src=photos[pics[stage]];$('after').src=photos[p]
 current=({fine0:'Чистовая планировка по нивелиру',fine1:'Чистовая планировка с водоотводом',lawn0:'Выросший газон после стрижки',lawn1:'Выросший газон с водоотводом',start:'Деревья на участке',p0:'Спиленные деревья',p1:'Щепа и пни',q0:'Корни сложены в кучу',q1:'Корни вывезены, остались ямы',p2:'Грубая планировка, корни в куче',p3:'Выровненный участок без корней',q2:'Открытые канавы для отвода воды',r1:'Канавы и корни в куче',mill:'Рыхлый грунт после фрезеровки',r0:'Грунт разрыхлён, корни в куче',q3:'Канавы и разрыхлённый грунт',r2:'Канавы, рыхлый грунт и корни в куче'})[p]
 slide(+$('compare').value)
+if(valid)record(a,selected.has(3)?trips:0)
 }
 $('subtotal').onclick=()=>$('ask').scrollIntoView({block:'center'})
 $('before').onclick=()=>slide(100);$('both').onclick=()=>slide(50);$('result').onclick=()=>slide(0);$('compare').oninput=e=>slide(+e.target.value,true)
@@ -157,6 +158,31 @@ for(let [id,d] of [['minus',-1],['plus',1]])$(id).onclick=()=>{$('area').value=M
 for(let [id,d] of [['fewer',-1],['more',1]])$(id).onclick=()=>{manual=Math.max(1,+$('trips').value+d);render()}
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary);$('copy').textContent='Расчёт скопирован'}catch{$('fallback').hidden=false;$('fallback').value=summary;$('fallback').select()}}
 const api='https://tc-uchastok-demo69.a-igrvna.chatgpt.site'
+let link=/^#c=([0-9a-f-]{36})$/.exec(location.hash)?.[1],visit=link?crypto.randomUUID():null,seq=0,last='',queued,timer
+function identity(){return link?{key:link,visit,seq}:{}}
+function pushStats(){
+ clearTimeout(timer)
+ if(!link||!queued||document.visibilityState==='prerender')return
+ const data=queued
+ queued=null
+ fetch(api+'/track',{method:'POST',credentials:'omit',keepalive:true,referrerPolicy:'no-referrer',body:data}).then(r=>{if(!r.ok)throw Error()}).catch(()=>{if(link&&!queued&&JSON.parse(data).seq===seq){queued=data;timer=setTimeout(pushStats,5000)}})
+}
+function record(area,trips){
+ if(!link)return
+ const state={stage,area,trips,items:[...selected].sort((a,b)=>a-b)}
+ const raw=JSON.stringify(state)
+ if(last===raw)return
+ last=raw;seq++;queued=JSON.stringify({...identity(),...state})
+ clearTimeout(timer);timer=setTimeout(pushStats,220)
+}
+if(link){
+ $('privacy').hidden=false
+ $('anonymous').onclick=()=>{link=null;clearTimeout(timer);queued=null;history.replaceState(null,'',location.pathname+location.search);$('privacy').textContent='Аналитика отключена для дальнейших действий.'}
+ queued=JSON.stringify(identity())
+ if(document.visibilityState==='visible')pushStats()
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'||seq)pushStats()})
+ window.addEventListener('pagehide',()=>{if(seq)pushStats()})
+}
 let pending=false,requestId,quote
 $('close').onclick=()=>$('modal').close()
 $('ask').onclick=async()=>{
@@ -191,7 +217,7 @@ $('lead').onsubmit=async e=>{
  f.delete('photos')
  if(!/^[78]\d{10}$/.test(f.get('phone').replace(/\D/g,''))){$('notice').textContent='Укажите российский номер из 11 цифр с +7 или 8.';return}
  if(files.length>3){$('notice').textContent='Можно приложить до трёх фотографий.';return}
- f.set('order',JSON.stringify({id:requestId,stage,area:area(),items:[...selected],trips:selected.has(3)?Number($('trips').value):0}))
+ f.set('order',JSON.stringify({...identity(),id:requestId,stage,area:area(),items:[...selected],trips:selected.has(3)?Number($('trips').value):0}))
  pending=true;$('send').disabled=true;$('notice').textContent='Отправляем заявку…'
  try{
  for(const file of files)f.append('photos',await resize(file),'plot.jpg')
